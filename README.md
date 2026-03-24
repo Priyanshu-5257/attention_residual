@@ -36,7 +36,7 @@ The script is entirely self-contained and trains on the `tinyshakespeare` datase
 
 ```bash
 # Ensure you have the dataset
-wget [https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt](https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt)
+wget https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt](https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt
 
 # Run the training script
 python train_attenRes.py
