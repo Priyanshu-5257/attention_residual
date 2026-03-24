@@ -1,0 +1,27 @@
+# Attention Residuals: Conceptual Insights & Q&A
+
+### Q: Isn't this just a type of Mixture of Experts (MoE) where the same expert is used on each depth/layer, and Top-K routes to all available experts?
+
+It is a sharp observation because the math looks very similar—both mechanisms use a softmax-weighted sum to route information.  However, the Kimi team explicitly distinguishes Attention Residuals from expert routing. Here is exactly where the MoE analogy breaks down:
+
+* **Parameters vs. Activations:** MoE mixes different parallel *parameters* (the experts) simultaneously within the exact same layer. Attention Residuals mix different *computational histories* (the intermediate hidden state activations) sequentially across the depth of the network. Layer 10 isn't routing to different weights; it is looking back in time to the outputs of Layers 1 through 9.
+* **The Routing Mechanism:** In MoE, the routing decision is typically token-dependent, meaning it changes based on the specific word being processed.  In Attention Residuals, the routing is driven by a layer-dependent, learned pseudo-query.  This query is input-independent, meaning Layer 10 always asks the same fundamental "question" when looking back at previous layers.
+
+Instead of an MoE, a much more accurate way to think about this architecture is as **Self-Attention over the Depth Dimension**.  Just like standard self-attention revolutionized sequence modeling by fixing the bottlenecks of old RNNs, Attention Residuals fix the depth bottlenecks of standard residual connections.
+
+---
+
+### Q: Why is the growing magnitude of the hidden state as layers increase a problem, and why did the paper propose a weighted sum?
+
+The paper identifies this specific architectural flaw as **PreNorm dilution**. 
+
+ In a standard Transformer, the residual stream is updated by simply adding the new layer's output to the running total: $h_l = h_{l-1} + f_{l-1}(h_{l-1})$.  Because every layer simply adds to the pile, the overall magnitude of the hidden state grows linearly, or $O(L)$, as the network gets deeper. 
+
+Here is why that unbounded growth breaks the network:
+*  **The "Drowning Out" Effect:** The massive growth buries the information from early layers, making it impossible to selectively retrieve later on. 
+*  **Forced Output Growth:** To have any meaningful impact on this massive running total, deeper layers are forced to produce increasingly larger output values.  But because their inputs are heavily scaled down by PreNorm right before computation, it creates a mathematical tension that destabilizes training and limits how deep the network can effectively go.
+
+**Why a weighted sum (Attention)?**
+ The authors noticed a "Duality of Time and Depth".  Standard residuals compress all prior layer outputs into a single aggregated state over depth, exactly like old RNNs compressed past tokens into a single state over time. 
+
+ By switching to a weighted sum using self-attention, a deep layer can selectively look back and retrieve a clean, uncompressed representation directly from an early layer.  It completely bypasses the messy, aggregated residual stream, keeping the hidden state magnitudes bounded and stable.
